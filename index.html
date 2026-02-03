@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Architecture of Collapse</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@1,400&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- GSAP & Lenis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #050505;
+            --text-main: #e5e5e5;
+            --accent: #a8a29e;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden; /* Lenis handles scroll */
+        }
+
+        h1, h2, h3 {
+            font-family: 'Cinzel', serif;
+        }
+
+        .serif-italic {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+        }
+
+        /* Smooth Scroll Setup */
+        html.lenis {
+            height: auto;
+        }
+        .lenis.lenis-smooth {
+            scroll-behavior: auto;
+        }
+        .lenis.lenis-smooth [data-lenis-prevent] {
+            overscroll-behavior: contain;
+        }
+        .lenis.lenis-stopped {
+            overflow: hidden;
+        }
+        
+        /* Utility */
+        .img-container {
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .img-parallax {
+            width: 100%;
+            height: 120%;
+            object-fit: cover;
+            position: absolute;
+            top: -10%;
+            will-change: transform;
+        }
+
+        .line-mask {
+            overflow: hidden;
+        }
+        
+        .reveal-text {
+            transform: translateY(100%);
+            opacity: 0;
+            will-change: transform, opacity;
+        }
+
+        .marker-line {
+            width: 1px;
+            height: 0%;
+            background-color: #444;
+            position: absolute;
+            left: 50%;
+            top: 0;
+            z-index: 0;
+        }
+
+        /* Custom List Styles */
+        .custom-list li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .custom-list li::before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #a8a29e; /* stone-400 */
+        }
+        
+        /* Custom Selection */
+        ::selection {
+            background: #cdb4db;
+            color: #000;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-stone-700 selection:text-white">
+
+    <!-- Preloader overlay -->
+    <div id="loader" class="fixed inset-0 bg-black z-50 flex items-center justify-center pointer-events-none">
+        <span class="font-cinzel text-sm tracking-[0.5em] text-stone-500 animate-pulse">LOADING HISTORY</span>
+    </div>
+
+    <!-- Scroll Container -->
+    <main class="relative w-full">
+        
+        <!-- SECTION 1: HERO -->
+        <section class="min-h-screen flex flex-col justify-center items-center relative px-6 py-20">
+            <div class="z-10 text-center mix-blend-difference">
+                <p class="text-stone-300 text-xs md:text-sm tracking-[0.3em] mb-6 uppercase reveal-hero font-bold shadow-black drop-shadow-lg">Religion in Falls</p>
+                <h1 class="text-5xl md:text-8xl lg:text-9xl font-bold uppercase tracking-tighter leading-none mb-4 reveal-hero drop-shadow-2xl">
+                    Western<br>
+                    <span class="serif-italic font-normal text-4xl md:text-7xl lg:text-8xl block mt-2 text-stone-300">vs</span>
+                    Eastern
+                </h1>
+            </div>
+            
+            <div class="absolute inset-0 z-0 opacity-60">
+                <!-- Image 1: Thomas Cole - The Course of Empire: Destruction -->
+                <img src="https://www.dailyartmagazine.com/wp-content/uploads/2022/01/Cole_Thomas_The_Course_of_Empire_Destruction_1836-scaled.jpeg" class="w-full h-full object-cover scale-110" id="hero-img" alt="The Course of Empire Destruction">
+                <div class="absolute inset-0 bg-gradient-to-b from-[#050505]/90 via-transparent to-[#050505]"></div>
+            </div>
+            
+            <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 reveal-hero z-10">
+                <span class="text-[10px] uppercase tracking-widest text-stone-400 font-bold bg-black/50 px-2 py-1 rounded">Scroll to Begin</span>
+                <div class="w-[1px] h-12 bg-stone-400"></div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: THE LAW (Sticky Pin) -->
+        <!-- UPDATED: Background is now pure black, image removed -->
+        <section id="law-section" class="h-screen flex items-center justify-center bg-black relative overflow-hidden">
+            <div class="marker-line"></div>
+            <div class="max-w-4xl px-6 text-center z-10">
+                <blockquote class="text-2xl md:text-4xl lg:text-5xl leading-tight font-light text-stone-300">
+                    <span class="law-line block overflow-hidden"><span class="block">"Every order produces</span></span>
+                    <span class="law-line block overflow-hidden"><span class="block text-stone-500 serif-italic">the conditions for its own destruction,</span></span>
+                    <span class="law-line block overflow-hidden"><span class="block">and will eventually outlive</span></span>
+                    <span class="law-line block overflow-hidden"><span class="block">the circumstances that once</span></span>
+                    <span class="law-line block overflow-hidden"><span class="block text-stone-100 font-bold border-b border-stone-800 pb-2">made it necessary."</span></span>
+                </blockquote>
+            </div>
+        </section>
+
+        <!-- SECTION 3: THE WEST (Christianity takes over) -->
+        <section class="py-24 md:py-40 px-6 md:px-12 relative max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-24 items-center">
+            
+            <!-- Text Column -->
+            <div class="order-2 md:order-1 space-y-6" data-speed="0.9">
+                <div class="line-mask">
+                    <h2 class="text-3xl md:text-4xl lg:text-5xl mb-2 text-stone-200 reveal-scroll leading-tight">Christianity and the Change Inside the West</h2>
+                </div>
+                <div class="w-12 h-[1px] bg-stone-600 reveal-scroll"></div>
+                <p class="text-lg text-stone-300 leading-relaxed reveal-scroll font-light">
+                    In the Western Roman Empire, Christianity changed what people cared about most. Before Christianity, the most important thing was serving the Roman State and fighting for the Emperor. However, as more people became Christian, their focus shifted from "Rome First" to "God First."
+                </p>
+                <div class="reveal-scroll">
+                    <p class="text-stone-400 text-base leading-relaxed">
+                        Many smart leaders and a lot of money went into building churches and monasteries instead of supporting the government or the army. Also, Christianity taught peace, which made it harder to keep a strong, aggressive military spirit. When barbarian tribes started attacking the borders, the Romans were more focused on the afterlife than on defending their empire, weakening them from the inside.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Image Column -->
+            <div class="order-1 md:order-2 img-container h-[60vh] md:h-[80vh] w-full bg-stone-900 grayscale hover:grayscale-0 transition-all duration-700 ease-out">
+                <!-- Image 2: The West (Statue) -->
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXq4moAWe11fUStR6akw0rm48UcL0VQ_fnbw&s" class="img-parallax" alt="Roman Bust">
+            </div>
+        </section>
+
+        <!-- SECTION 4: THE EAST (Islam and Conquest) -->
+        <section class="py-24 md:py-40 px-6 md:px-12 relative max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-24 items-center">
+            
+            <!-- Image Column -->
+            <div class="img-container h-[60vh] md:h-[80vh] w-full bg-stone-900">
+                <!-- Image 3: The East (Byzantine) -->
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMT_vfgqVIGKhdP5PyF5nSmIbV2ng-airLSA&s" class="img-parallax" alt="Byzantine details">
+            </div>
+
+            <!-- Text Column -->
+            <div class="space-y-6" data-speed="1.1">
+                <div class="line-mask">
+                    <h2 class="text-3xl md:text-4xl lg:text-5xl mb-2 text-stone-200 reveal-scroll leading-tight">Islam and the Pressure from Outside the East</h2>
+                </div>
+                <div class="w-12 h-[1px] bg-amber-700 reveal-scroll"></div>
+                <p class="text-lg text-stone-300 leading-relaxed reveal-scroll font-light">
+                    The Eastern Roman Empire (the Byzantines) faced a different challenge: the sudden rise of a powerful new neighbor. In the 7th century, the religion of Islam united many Arab tribes into a single, strong force that the tired Byzantine army couldn't stop.
+                </p>
+                <div class="reveal-scroll">
+                    <p class="text-stone-400 text-base leading-relaxed mb-4">
+                        The Byzantines quickly lost their most valuable lands—like Egypt and Syria—to these new Islamic armies.
+                    </p>
+                    <p class="text-stone-400 text-base leading-relaxed">
+                        To make matters worse, the Byzantine government had been treating some of its own Christian people badly because they believed slightly different things. Because of this, many of those people actually welcomed the Islamic rulers, thinking they would be treated better than they were by their own Christian emperor.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: FULL SCREEN PARALLAX -->
+        <section class="h-screen w-full relative flex items-center justify-center overflow-hidden">
+            <div class="absolute inset-0 z-0">
+                <!-- Image 4: Ruins/Destruction -->
+                <img src="https://theromanguy.com/wp-content/uploads/RomanRuinsHero.jpg" class="w-full h-full object-cover grayscale opacity-70 scale-125" id="ruins-img" alt="Roman Ruins">
+                <div class="absolute inset-0 bg-black/50"></div>
+            </div>
+            
+            <div class="relative z-10 max-w-4xl text-center px-6 mix-blend-overlay">
+                <h3 class="text-6xl md:text-9xl font-bold text-white opacity-90 tracking-tighter">OBLIVION</h3>
+                <p class="text-xl md:text-2xl mt-4 font-serif italic text-white/80">If you do not change, you die.</p>
+            </div>
+        </section>
+
+        <!-- SECTION 6: CONCLUSION -->
+        <section class="py-40 px-6 relative bg-black text-center">
+            <div class="max-w-4xl mx-auto space-y-16">
+                
+                <!-- Part 1: Comparison -->
+                <div>
+                    <p class="text-2xl serif-italic text-stone-500 mb-6">The Two Falls in Religions and How They Relate</p>
+                    <p class="text-stone-300 text-lg leading-relaxed mb-6">
+                        Religion played a huge role in the fall of both empires, but it worked in opposite directions. For the <strong>Western Empire</strong>, religion acted like a slow leak from the inside; it changed the people’s values so they no longer wanted to fight for the state.
+                    </p>
+                    <p class="text-stone-300 text-lg leading-relaxed">
+                        For the <strong>Eastern Empire</strong>, religion acted like a crushing wave from the outside; Islam gave their enemies the unity and energy needed to conquer Roman land. While the West crumbled because its own people changed their minds, the East shrank because a new religious power physically took their territory away.
+                    </p>
+                </div>
+
+                <div class="h-[1px] w-24 bg-stone-800 mx-auto"></div>
+
+                <!-- Part 2: The Law -->
+                <div>
+                    <p class="text-xl serif-italic text-stone-500 mb-6">Connecting It to the Law (yay mmr john says)</p>
+                    <p class="text-stone-400 text-md leading-relaxed mb-6">
+                        The law that <em>"Every order produces the conditions for its own destruction"</em> means that the things that make a civilization strong can eventually be the same things that break it apart. For the West, Rome built safe roads to control their empire; ironically, these same roads allowed Christianity to spread quickly and change the empire's values, leading to its end.
+                    </p>
+                    <p class="text-stone-400 text-md leading-relaxed">
+                         For the East, the government tried to keep order by forcing everyone to follow one strict version of Christianity. Instead of making the empire stronger, this strict "order" made their own people angry and divided, creating the perfect condition for the Islamic armies to take over. In both cases, the old way of doing things stopped working and actually helped destroy the empires.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <footer class="py-12 text-center border-t border-stone-900 text-stone-600 text-xs tracking-widest uppercase">
+            Designed with Gemini haha mr john
+        </footer>
+
+    </main>
+
+    <script>
+        // 1. Initialize Lenis for Smooth Scrolling
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            direction: 'vertical',
+            gestureDirection: 'vertical',
+            smooth: true,
+            mouseMultiplier: 1,
+            smoothTouch: false,
+            touchMultiplier: 2,
+        });
+
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+
+        requestAnimationFrame(raf);
+
+        // Integrate Lenis with GSAP ScrollTrigger
+        gsap.registerPlugin(ScrollTrigger);
+        
+        /* The Lenis scroll event must update ScrollTrigger 
+           so animations stay in sync with the smooth scroll
+        */
+        lenis.on('scroll', ScrollTrigger.update);
+
+        // Add Lenis's ticker to GSAP's ticker to ensure smooth animation
+        gsap.ticker.add((time) => {
+            lenis.raf(time * 1000);
+        });
+
+        // Turn off GSAP's internal lag smoothing to prevent stuttering
+        gsap.ticker.lagSmoothing(0);
+
+        // 2. Animations Setup
+        
+        // Loader Remove
+        window.addEventListener('load', () => {
+            gsap.to('#loader', {
+                opacity: 0,
+                duration: 1,
+                ease: 'power2.inOut',
+                onComplete: () => document.getElementById('loader').style.display = 'none'
+            });
+            
+            // Trigger Hero Animation after load
+            initHeroAnimations();
+        });
+
+        function initHeroAnimations() {
+            gsap.from('.reveal-hero', {
+                y: 50,
+                opacity: 0,
+                duration: 1.5,
+                stagger: 0.2,
+                ease: 'power3.out',
+                delay: 0.5
+            });
+
+            gsap.to('#hero-img', {
+                scale: 1,
+                scrollTrigger: {
+                    trigger: 'body',
+                    start: 'top top',
+                    end: '100vh top',
+                    scrub: true
+                }
+            });
+        }
+
+        // 3. Section Animations
+
+        // The Law (Text Stagger Reveal)
+        const lawLines = document.querySelectorAll('.law-line span');
+        const lawTl = gsap.timeline({
+            scrollTrigger: {
+                trigger: '#law-section',
+                start: 'top center',
+                end: 'bottom center',
+                scrub: 1
+            }
+        });
+
+        lawLines.forEach((line) => {
+            gsap.fromTo(line, 
+                { y: 100, opacity: 0 },
+                { 
+                    y: 0, 
+                    opacity: 1, 
+                    duration: 1,
+                    scrollTrigger: {
+                        trigger: line.parentElement,
+                        start: "top 80%",
+                        end: "top 60%",
+                        scrub: 1
+                    }
+                }
+            );
+        });
+        
+        // Draw the center line
+        gsap.to('.marker-line', {
+            height: '100%',
+            scrollTrigger: {
+                trigger: '#law-section',
+                start: 'top center',
+                end: 'bottom center',
+                scrub: 1
+            }
+        });
+
+        // Parallax Images
+        const images = document.querySelectorAll('.img-parallax');
+        images.forEach(img => {
+            gsap.to(img, {
+                yPercent: 20, // Move image down slightly as we scroll
+                ease: 'none',
+                scrollTrigger: {
+                    trigger: img.parentElement,
+                    start: 'top bottom',
+                    end: 'bottom top',
+                    scrub: true
+                }
+            });
+        });
+
+        // Text Reveals in Content Sections
+        const revealElements = document.querySelectorAll('.reveal-scroll');
+        revealElements.forEach(el => {
+            gsap.fromTo(el, 
+                { y: 50, opacity: 0 }, 
+                {
+                    y: 0, 
+                    opacity: 1, 
+                    duration: 1, 
+                    ease: 'power3.out',
+                    scrollTrigger: {
+                        trigger: el,
+                        start: 'top 85%',
+                    }
+                }
+            );
+        });
+
+        // Final Section Parallax
+        gsap.to('#ruins-img', {
+            scale: 1, // Zoom out effect
+            yPercent: 10,
+            scrollTrigger: {
+                trigger: '#ruins-img',
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true
+            }
+        });
+
+    </script>
+</body>
+</html>
